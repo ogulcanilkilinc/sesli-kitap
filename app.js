@@ -69,7 +69,7 @@ let telefonda = new Set();
 
 function degistir(k, alanlar) {
   Object.assign(k, alanlar);
-  bekleyen[k.id] = { ...bekleyen[k.id], ...alanlar };
+  if (!k.yerel) bekleyen[k.id] = { ...bekleyen[k.id], ...alanlar };
   yaz("kitaplar", kitaplar); yaz("bekleyen", bekleyen);
 }
 async function bekleyenleriGonder() {
@@ -88,6 +88,7 @@ async function indir(k) {
   for (const b of k.bolumler) {
     durum(`“${k.ad}” indiriliyor: ${++n}/${k.bolumler.length}`);
     const anahtar = `${k.id}/${b.dosya}`;
+    if (telefonda.has(anahtar) && (await dosyaAl(anahtar))?.size === b.boyut) continue;  // zaten indi
     const veri = await (await bulut(`/storage/v1/object/authenticated/kitaplar/${depoYolu(k, b.dosya)}`)).blob();
     if (b.boyut && veri.size !== b.boyut) throw new Error("Dosya eksik indi, tekrar denenecek");
     await dosyaKoy(anahtar, veri);
@@ -111,15 +112,19 @@ async function esitle() {
     durum("Kitaplık güncelleniyor…");
     await bekleyenleriGonder();
     const gelen = await (await bulut("/rest/v1/kitaplar?select=*&order=eklenme.desc")).json();
-    kitaplar = gelen.filter(k => k.bolumler.length).map(k => ({ ...k, ...bekleyen[k.id] }));
+    kitaplar = [...kitaplar.filter(k => k.yerel),
+      ...gelen.filter(k => k.bolumler.length).map(k => ({ ...k, ...bekleyen[k.id] }))];
     yaz("kitaplar", kitaplar);
     ciz();
+    telefonda = new Set(await anahtarlar());
+    const hatalar = [];
     for (const k of kitaplar.filter(k => k.bulutta)) {
-      await indir(k);
+      try { await indir(k); }
+      catch (e) { hatalar.push(`“${k.ad}” indirilemedi: ${e.message}`); }
       yaz("kitaplar", kitaplar);
       ciz();
     }
-    durum("");
+    durum(hatalar.join(" · "));
   } catch (e) {
     if (e.durum === 400 || e.durum === 401) return cikisYap();
     durum("Güncellenemedi: " + e.message);
@@ -127,6 +132,55 @@ async function esitle() {
     esitleniyor = false;
   }
 }
+
+/* ---------- Dosyadan ekleme (bulut gerektirmez) ---------- */
+// Bilgisayarın ürettiği sıkıştırmasız zip: her dosyanın yerini merkez dizinden bulup dilimler.
+async function zipOku(dosya) {
+  const son = new DataView(await dosya.slice(-65557).arrayBuffer());
+  let i = son.byteLength - 22;
+  while (i >= 0 && son.getUint32(i, true) !== 0x06054b50) i--;
+  if (i < 0) throw new Error("Bu dosya bir sesli kitap dosyası değil");
+  const adet = son.getUint16(i + 10, true), boy = son.getUint32(i + 12, true), bas = son.getUint32(i + 16, true);
+  const dizin = new DataView(await dosya.slice(bas, bas + boy).arrayBuffer());
+  const icerik = {};
+  for (let n = 0, p = 0; n < adet; n++) {
+    const sikistirma = dizin.getUint16(p + 10, true), uzunluk = dizin.getUint32(p + 20, true);
+    const adBoyu = dizin.getUint16(p + 28, true), ek = dizin.getUint16(p + 30, true), not = dizin.getUint16(p + 32, true);
+    const yerel = dizin.getUint32(p + 42, true);
+    const ad = new TextDecoder().decode(new Uint8Array(dizin.buffer, p + 46, adBoyu));
+    if (sikistirma) throw new Error("Dosya sıkıştırılmış; bilgisayardaki uygulamanın ürettiği dosyayı seçin");
+    const baslik = new DataView(await dosya.slice(yerel, yerel + 30).arrayBuffer());
+    const veri = yerel + 30 + baslik.getUint16(26, true) + baslik.getUint16(28, true);
+    icerik[ad] = dosya.slice(veri, veri + uzunluk);
+    p += 46 + adBoyu + ek + not;
+  }
+  return icerik;
+}
+async function dosyadanEkle(dosya) {
+  try {
+    durum("Kitap ekleniyor…");
+    const icerik = await zipOku(dosya);
+    if (!icerik["kitap.json"]) throw new Error("Bu dosya bir sesli kitap dosyası değil");
+    const bilgi = JSON.parse(await icerik["kitap.json"].text());
+    if (kitaplar.some(k => k.yerel && k.ad === bilgi.ad && k.boyut === bilgi.boyut)) return durum("Bu kitap zaten ekli.");
+    const k = { ...bilgi, id: "yerel-" + Date.now(), yerel: true, liste: "sirada", konum: null };
+    let n = 0;
+    for (const b of k.bolumler) {
+      if (!icerik[b.dosya]) throw new Error("Dosya eksik ya da bozuk");
+      durum(`“${k.ad}” ekleniyor: ${++n}/${k.bolumler.length}`);
+      await dosyaKoy(`${k.id}/${b.dosya}`, icerik[b.dosya]);
+    }
+    if (icerik["kapak.jpg"]) await dosyaKoy(`${k.id}/kapak.jpg`, new Blob([icerik["kapak.jpg"]], { type: "image/jpeg" }));
+    kitaplar.unshift(k); yaz("kitaplar", kitaplar);
+    sekme = "sirada"; yaz("sekme", sekme);
+    await ciz(); durum("");
+  } catch (e) { durum("Eklenemedi: " + e.message); }
+}
+$("#ekle").onclick = () => $("#ekle-dosya").click();
+$("#ekle-dosya").onchange = async e => {
+  const [dosya] = e.target.files; if (dosya) await dosyadanEkle(dosya);
+  e.target.value = "";
+};
 
 /* ---------- Kitaplık ekranı ---------- */
 const kapaklar = {};
@@ -169,11 +223,13 @@ $("#liste").onclick = async e => {
     ciz(); return bekleyenleriGonder().catch(() => {});
   }
   if ("sil" in b.dataset && confirm(`“${k.ad}” kitaplığınızdan silinsin mi? Telefondaki ses dosyaları da silinir.`)) {
-    if (!navigator.onLine) return durum("Silmek için internet gerekiyor.");
-    try {
-      await buluttanSil(k);
-      await bulut(`/rest/v1/kitaplar?id=eq.${k.id}`, { method: "DELETE" });
-    } catch (hata) { return durum("Silinemedi: " + hata.message); }
+    if (!k.yerel) {
+      if (!navigator.onLine) return durum("Silmek için internet gerekiyor.");
+      try {
+        await buluttanSil(k);
+        await bulut(`/rest/v1/kitaplar?id=eq.${k.id}`, { method: "DELETE" });
+      } catch (hata) { return durum("Silinemedi: " + hata.message); }
+    }
     if (calan?.id === k.id) durdurKapat();
     for (const a of await anahtarlar()) if (a.startsWith(k.id + "/")) await dosyaSil(a);
     kitaplar = kitaplar.filter(x => x !== k); delete bekleyen[k.id];
@@ -302,7 +358,7 @@ if ("mediaSession" in navigator) {
 /* ---------- Giriş ve açılış ---------- */
 function goster() {
   $("#giris").hidden = !!oturum;
-  $("#kitaplik").hidden = !oturum;
+  $("#hesap").hidden = !oturum;
 }
 function cikisYap() {
   durdurKapat();
@@ -327,4 +383,4 @@ addEventListener("pagehide", () => { if (calan && ses.currentTime) kaydet(); });
 navigator.storage?.persist?.();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js");
 goster();
-if (oturum) ciz().then(esitle);
+ciz().then(esitle);

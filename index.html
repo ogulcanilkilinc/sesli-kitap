@@ -55,22 +55,26 @@
   <div id="durum" class="soluk" role="status"></div>
 
   <section id="giris" hidden>
+    <details><summary class="soluk">Bulut hesabıyla eşitle (isteğe bağlı)</summary>
     <form id="giris-form">
       <input id="eposta" type="email" placeholder="E-posta" autocomplete="username" required>
       <input id="sifre" type="password" placeholder="Şifre" autocomplete="current-password" required>
       <button class="ana">Giriş yap</button>
       <div id="giris-hata" class="uyari"></div>
     </form>
+    </details>
   </section>
 
-  <section id="kitaplik" hidden>
+  <section id="kitaplik">
+    <p><button id="ekle" class="ana">Dosyadan kitap ekle</button>
+      <input id="ekle-dosya" type="file" accept=".zip,application/zip" hidden></p>
     <nav id="sekmeler">
       <button data-liste="dinliyorum">Dinliyorum</button>
       <button data-liste="sirada">Sıradakiler</button>
       <button data-liste="okundu">Okuduklarım</button>
     </nav>
     <div id="liste"></div>
-    <p><button id="yenile">Yenile</button> <button id="cikis">Çıkış</button></p>
+    <p id="hesap"><button id="yenile">Yenile</button> <button id="cikis">Çıkış</button></p>
   </section>
 </main>
 
