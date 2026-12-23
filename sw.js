@@ -1,5 +1,5 @@
 // Uygulama dosyalarını saklar: internet yokken de açılsın. Önce ağdan alır, güncellemeler gelsin.
-const ONBELLEK = "sesli-kitap-v2";
+const ONBELLEK = "sesli-kitap-v3";
 const DOSYALAR = ["./", "index.html", "app.js", "config.js", "manifest.webmanifest", "ikon-192.png", "ikon-512.png"];
 
 self.addEventListener("install", e => {

@@ -3,120 +3,189 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#1f6b5a">
+<meta name="theme-color" content="#121214">
 <title>Sesli Kitap</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="ikon-192.png">
 <style>
-  :root { --kagit:#f5f0e8; --kart:#fffdf9; --murekkep:#2a241f; --soluk:#7a6f64; --cizgi:#e4dacb; --vurgu:#1f6b5a; --vurgu-acik:#e3efe9; --uyari:#b4441f; }
-  @media (prefers-color-scheme: dark) {
-    :root { --kagit:#1b1916; --kart:#242120; --murekkep:#eee6da; --soluk:#a39888; --cizgi:#38332d; --vurgu:#3f9c85; --vurgu-acik:#1f3530; --uyari:#f08a64; }
-  }
-  * { box-sizing: border-box; }
-  [hidden] { display: none !important; }
-  body { margin:0; background:var(--kagit); color:var(--murekkep); font:16px/1.45 system-ui, Roboto, sans-serif; padding-bottom: env(safe-area-inset-bottom); }
-  main { max-width:560px; margin:0 auto; padding:18px 16px 110px; }
-  h1 { font:600 24px Georgia, serif; margin:0 0 4px; }
-  h2 { font:600 20px/1.3 Georgia, serif; margin:0; }
+  :root { --zemin:#121214; --kart:#1e1e22; --yazi:#f4f2ee; --soluk:#a3a0a8; --cizgi:#2c2c32; --vurgu:#ff7a45; --vurgu-yazi:#1a0e08; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  [hidden] { display:none !important; }
+  body { margin:0; background:var(--zemin); color:var(--yazi); font:15px/1.4 system-ui, Roboto, sans-serif; }
   button, input, select { font:inherit; color:inherit; }
-  button { min-height:44px; padding:8px 14px; border-radius:10px; border:1px solid var(--cizgi); background:var(--kart); }
-  button.ana { background:var(--vurgu); border-color:var(--vurgu); color:#fff; font-weight:600; }
-  input, select { min-height:44px; padding:8px 12px; border-radius:10px; border:1px solid var(--cizgi); background:var(--kart); }
-  form { display:grid; gap:10px; margin-top:20px; }
-  .soluk { color:var(--soluk); font-size:14px; }
-  .uyari { color:var(--uyari); font-size:14px; }
-  #sekmeler { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin:14px 0; }
-  #sekmeler button { padding:8px 4px; font-size:14px; }
-  #sekmeler button[aria-pressed=true] { background:var(--vurgu); border-color:var(--vurgu); color:#fff; }
-  .kitap { background:var(--kart); border:1px solid var(--cizgi); border-radius:14px; padding:14px; margin-bottom:10px; display:grid; grid-template-columns:56px 1fr; gap:12px; }
-  .kitap img, .kapak-bos { width:56px; height:82px; object-fit:cover; border-radius:5px; background:var(--vurgu-acik); }
-  .kitap h3 { margin:0; font:600 16px/1.3 Georgia, serif; word-break:break-word; }
-  .kitap .dugmeler { grid-column:1/-1; display:flex; flex-wrap:wrap; gap:6px; }
-  .kitap .dugmeler button { font-size:14px; }
-  #mini { position:fixed; left:0; right:0; bottom:0; display:flex; gap:10px; align-items:center; background:var(--kart); border-top:1px solid var(--cizgi); padding:10px 14px calc(10px + env(safe-area-inset-bottom)); }
-  #mini div { flex:1; min-width:0; }
-  #mini div * { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
-  #oynatici { position:fixed; inset:0; background:var(--kagit); overflow:auto; padding:16px; }
-  #oynatici > div { max-width:560px; margin:0 auto; display:grid; gap:14px; }
-  #cubuk { width:100%; accent-color:var(--vurgu); }
-  .zaman { display:flex; justify-content:space-between; font-size:13px; color:var(--soluk); font-variant-numeric:tabular-nums; }
-  .kontrol { display:grid; grid-template-columns:1fr 1fr 1.4fr 1fr 1fr; gap:6px; }
-  .kontrol button { padding:8px 2px; }
-  .ikili { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  .ikili label { display:grid; gap:4px; font-size:13px; color:var(--soluk); }
-  .ikili select { color:var(--murekkep); width:100%; }
-  #bolumler button { display:block; width:100%; text-align:left; margin-bottom:4px; }
-  #bolumler button.simdi { background:var(--vurgu-acik); font-weight:600; }
+  button { border:0; background:none; cursor:pointer; padding:0; }
+  svg { width:24px; height:24px; fill:currentColor; display:block; }
+  .soluk { color:var(--soluk); font-size:13px; }
+  .uyari { color:#ff9d7a; font-size:14px; }
+  main { max-width:520px; margin:0 auto; padding:calc(14px + env(safe-area-inset-top)) 18px 170px; }
+  header { display:flex; align-items:center; justify-content:space-between; }
+  h1 { font-size:26px; font-weight:800; margin:6px 0; letter-spacing:-.02em; }
+  h2 { font-size:17px; font-weight:700; margin:24px 0 12px; }
+  #durum:not(:empty) { background:var(--kart); border-radius:10px; padding:10px 12px; margin-top:8px; }
+  .hap { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:44px; padding:0 18px; border-radius:99px; background:var(--kart); font-weight:600; }
+  .hap.ana { background:var(--vurgu); color:var(--vurgu-yazi); }
+
+  /* Kapak */
+  .kapak { position:relative; aspect-ratio:2/3; border-radius:10px; overflow:hidden; background:linear-gradient(150deg, hsl(var(--ton) 45% 38%), hsl(var(--ton) 55% 18%)); display:flex; align-items:center; justify-content:center; text-align:center; }
+  .kapak img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .kapak span { padding:8px; font:700 14px/1.25 Georgia, serif; overflow:hidden; max-height:100%; word-break:break-word; }
+  .ilerleme { height:4px; border-radius:9px; background:var(--cizgi); overflow:hidden; }
+  .ilerleme i { display:block; height:100%; background:var(--vurgu); }
+
+  /* Ana sayfa */
+  .devam { display:grid; grid-template-columns:96px 1fr; gap:14px; background:var(--kart); border-radius:16px; padding:14px; align-items:center; }
+  .devam h3 { margin:0 0 2px; font-size:17px; }
+  .devam .ilerleme { margin:10px 0 6px; }
+  .devam .hap { margin-top:10px; min-height:40px; }
+  .raf { display:grid; grid-auto-flow:column; grid-auto-columns:116px; gap:14px; overflow-x:auto; scrollbar-width:none; }
+  .raf::-webkit-scrollbar { display:none; }
+  .izgara { display:grid; grid-template-columns:repeat(2, 1fr); gap:20px 16px; }
+  .kitap { text-align:left; min-width:0; display:block; align-self:start; }
+  .kitap b { display:block; margin-top:8px; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .kitap .ilerleme { margin-top:6px; }
+  .bos { text-align:center; padding:56px 12px; color:var(--soluk); }
+  .bos p { margin:0 0 18px; }
+  #suzgec { display:flex; gap:8px; overflow-x:auto; margin:10px 0 18px; scrollbar-width:none; }
+  #suzgec button { white-space:nowrap; min-height:36px; padding:0 14px; border-radius:99px; border:1px solid var(--cizgi); font-size:14px; }
+  #suzgec button[aria-pressed=true] { background:var(--yazi); color:var(--zemin); border-color:var(--yazi); }
+
+  /* Alt menü ve küçük oynatıcı */
+  #alt { position:fixed; left:0; right:0; bottom:0; }
+  nav { display:grid; grid-template-columns:repeat(3,1fr); background:var(--zemin); border-top:1px solid var(--cizgi); padding-bottom:env(safe-area-inset-bottom); }
+  nav button { display:grid; justify-items:center; gap:2px; padding:10px 0 8px; font-size:12px; color:var(--soluk); }
+  nav button[aria-current=page] { color:var(--yazi); }
+  #mini { display:flex; align-items:center; gap:12px; margin:0 10px 8px; padding:8px 12px 8px 8px; background:var(--kart); border-radius:14px; box-shadow:0 6px 24px #0009; }
+  #mini .kapak { width:34px; flex:none; border-radius:5px; }
+  #mini .kapak span { display:none; }
+  #mini-metin { flex:1; min-width:0; text-align:left; }
+  #mini-metin * { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+
+  /* Oynat / duraklat simgesi */
+  .oynat-dugme .duraklat, .oynat-dugme.caliyor .oynat { display:none; }
+  .oynat-dugme.caliyor .duraklat { display:block; }
+
+  /* Tam ekran oynatıcı */
+  #oynatici { position:fixed; inset:0; z-index:2; background:linear-gradient(#2a2630, var(--zemin) 55%); overflow:auto; padding:calc(10px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom)); }
+  #oynatici > div { max-width:420px; margin:0 auto; min-height:100%; display:flex; flex-direction:column; gap:14px; text-align:center; }
+  #kapat { align-self:flex-start; padding:8px 8px 8px 0; }
+  #o-kapak { width:min(62vw, 34vh, 260px); margin:0 auto; box-shadow:0 18px 50px #000a; }
+  #o-ad { font-size:21px; margin:6px 0 0; font-weight:800; }
+  input[type=range] { width:100%; accent-color:var(--vurgu); }
+  .zaman { display:flex; justify-content:space-between; font-size:12px; color:var(--soluk); font-variant-numeric:tabular-nums; }
+  .kontrol { display:flex; justify-content:space-between; align-items:center; }
+  .kontrol button { min-width:48px; min-height:48px; display:grid; place-items:center; font-weight:700; }
+  .kontrol #oynat { width:76px; height:76px; border-radius:50%; background:var(--vurgu); color:var(--vurgu-yazi); }
+  .kontrol #oynat svg { width:36px; height:36px; }
+  .alt-dugmeler { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:auto; }
+  .alt-dugmeler label, .alt-dugmeler > button { display:grid; gap:2px; justify-items:center; align-content:center; min-height:58px; border-radius:14px; background:var(--kart); font-size:12px; color:var(--soluk); }
+  .alt-dugmeler select { background:transparent; border:0; color:var(--yazi); font-weight:700; text-align:center; max-width:100%; }
+  .alt-dugmeler option { background:var(--kart); }
+  .alt-dugmeler > button b { color:var(--yazi); font-size:15px; }
+
+  /* Alttan açılan sayfalar */
+  dialog { width:100%; max-width:520px; max-height:75vh; margin:auto auto 0; border:0; border-radius:20px 20px 0 0; background:var(--kart); color:var(--yazi); padding:18px 18px calc(18px + env(safe-area-inset-bottom)); }
+  dialog::backdrop { background:#000a; }
+  dialog h3 { margin:0 0 10px; font-size:18px; }
+  .satir { display:block; width:100%; text-align:left; padding:14px 4px; border-bottom:1px solid var(--cizgi); }
+  .satir:last-child { border:0; }
+  .satir.simdi { color:var(--vurgu); font-weight:700; }
+  .satir.tehlike { color:#ff8b7a; }
+  form { display:grid; gap:10px; margin-top:10px; }
+  input[type=email], input[type=password] { min-height:46px; padding:0 14px; border-radius:12px; border:1px solid var(--cizgi); background:var(--zemin); }
 </style>
 </head>
 <body>
 <main>
-  <h1>Sesli Kitap</h1>
+  <header>
+    <h1 id="baslik">Sesli Kitap</h1>
+    <button id="menu" aria-label="Ayarlar"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
+  </header>
   <div id="durum" class="soluk" role="status"></div>
 
-  <section id="giris" hidden>
-    <details><summary class="soluk">Bulut hesabıyla eşitle (isteğe bağlı)</summary>
-    <form id="giris-form">
-      <input id="eposta" type="email" placeholder="E-posta" autocomplete="username" required>
-      <input id="sifre" type="password" placeholder="Şifre" autocomplete="current-password" required>
-      <button class="ana">Giriş yap</button>
-      <div id="giris-hata" class="uyari"></div>
-    </form>
-    </details>
-  </section>
+  <section id="ana"></section>
 
-  <section id="kitaplik">
-    <p><button id="ekle" class="ana">Dosyadan kitap ekle</button>
-      <input id="ekle-dosya" type="file" accept=".zip,application/zip" hidden></p>
-    <nav id="sekmeler">
+  <section id="kitaplik" hidden>
+    <div id="suzgec">
+      <button data-liste="hepsi">Tümü</button>
       <button data-liste="dinliyorum">Dinliyorum</button>
       <button data-liste="sirada">Sıradakiler</button>
       <button data-liste="okundu">Okuduklarım</button>
-    </nav>
+    </div>
     <div id="liste"></div>
-    <p id="hesap"><button id="yenile">Yenile</button> <button id="cikis">Çıkış</button></p>
   </section>
 </main>
 
-<div id="mini" hidden>
-  <div><strong id="mini-ad"></strong><span id="mini-bolum" class="soluk"></span></div>
-  <button id="mini-oynat" class="ana">Oynat</button>
+<div id="alt">
+  <div id="mini" hidden>
+    <div class="kapak" id="mini-kapak"></div>
+    <button id="mini-metin"><strong id="mini-ad"></strong><span id="mini-bolum" class="soluk"></span></button>
+    <button id="mini-oynat" class="oynat-dugme" aria-label="Oynat ya da duraklat">
+      <svg class="oynat" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><svg class="duraklat" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+    </button>
+  </div>
+  <nav>
+    <button data-sayfa="ana"><svg viewBox="0 0 24 24"><path d="M12 3 3 11h2v9h5v-6h4v6h5v-9h2z"/></svg>Ana sayfa</button>
+    <button data-sayfa="kitaplik"><svg viewBox="0 0 24 24"><path d="M4 4h3v16H4zM9 4h3v16H9zM14.2 5.2l2.9-.8 4 15.3-2.9.8z"/></svg>Kitaplığım</button>
+    <button id="ekle"><svg viewBox="0 0 24 24"><path d="M11 5h2v6h6v2h-6v6h-2v-6H5v-2h6z"/></svg>Kitap ekle</button>
+  </nav>
 </div>
+<input id="ekle-dosya" type="file" accept=".zip,application/zip" hidden>
 
 <section id="oynatici" hidden>
   <div>
-    <button id="kapat">Kitaplığa dön</button>
-    <h2 id="o-ad"></h2>
-    <div id="o-bolum" class="soluk"></div>
+    <button id="kapat" aria-label="Oynatıcıyı kapat"><svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6 1.4 1.4L12 17.8l-7.4-7.4z"/></svg></button>
+    <div class="kapak" id="o-kapak"></div>
+    <div><h2 id="o-ad"></h2><div id="o-bolum" class="soluk"></div></div>
     <div>
       <input id="cubuk" type="range" min="0" max="1" step="1" value="0" aria-label="Konum">
       <div class="zaman"><span id="o-gecen">0:00</span><span id="o-toplam">0:00</span></div>
     </div>
     <div class="kontrol">
-      <button id="onceki" aria-label="Önceki bölüm">⏮</button>
-      <button id="geri">−15</button>
-      <button id="oynat" class="ana">Oynat</button>
-      <button id="ileri">+15</button>
-      <button id="sonraki" aria-label="Sonraki bölüm">⏭</button>
+      <button id="onceki" aria-label="Önceki bölüm"><svg viewBox="0 0 24 24"><path d="M6 6h2v12H6zM20 6v12l-10-6z"/></svg></button>
+      <button id="geri" aria-label="15 saniye geri">−15</button>
+      <button id="oynat" class="oynat-dugme" aria-label="Oynat ya da duraklat">
+        <svg class="oynat" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><svg class="duraklat" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg>
+      </button>
+      <button id="ileri" aria-label="15 saniye ileri">+15</button>
+      <button id="sonraki" aria-label="Sonraki bölüm"><svg viewBox="0 0 24 24"><path d="M16 6h2v12h-2zM4 6l10 6-10 6z"/></svg></button>
     </div>
-    <div class="ikili">
+    <div class="alt-dugmeler">
       <label>Hız
         <select id="hiz">
           <option value="1">1×</option><option value="1.15">1,15×</option><option value="1.25">1,25×</option>
           <option value="1.5">1,5×</option><option value="1.75">1,75×</option><option value="2">2×</option>
         </select>
       </label>
-      <label>Uyku zamanlayıcısı <span id="uyku-kalan"></span>
+      <label><span>Uyku <span id="uyku-kalan"></span></span>
         <select id="uyku">
-          <option value="">Kapalı</option><option value="10">10 dakika</option><option value="20">20 dakika</option>
-          <option value="30">30 dakika</option><option value="45">45 dakika</option><option value="60">60 dakika</option>
-          <option value="bolum">Bölüm sonunda</option>
+          <option value="">Kapalı</option><option value="10">10 dk</option><option value="20">20 dk</option>
+          <option value="30">30 dk</option><option value="45">45 dk</option><option value="60">60 dk</option>
+          <option value="bolum">Bölüm sonu</option>
         </select>
       </label>
+      <button id="bolum-ac">Bölümler<b id="bolum-no"></b></button>
     </div>
-    <div id="bolumler"></div>
   </div>
 </section>
+
+<dialog id="bolum-sayfa"><h3>Bölümler</h3><div id="bolumler"></div></dialog>
+<dialog id="kitap-sayfa"><h3 id="ks-ad"></h3><div class="soluk" id="ks-not"></div><div id="ks-eylemler"></div></dialog>
+<dialog id="ayar-sayfa">
+  <h3>Ayarlar</h3>
+  <button class="satir" id="yukle" hidden>Uygulamayı yükle</button>
+  <div id="hesap"><button class="satir" id="yenile">Buluttan yenile</button><button class="satir" id="cikis">Hesaptan çıkış</button></div>
+  <section id="giris" hidden>
+    <details><summary class="satir">Bulut hesabıyla eşitle (isteğe bağlı)</summary>
+      <form id="giris-form">
+        <input id="eposta" type="email" placeholder="E-posta" autocomplete="username" required>
+        <input id="sifre" type="password" placeholder="Şifre" autocomplete="current-password" required>
+        <button class="hap ana">Giriş yap</button>
+        <div id="giris-hata" class="uyari"></div>
+      </form>
+    </details>
+  </section>
+  <p class="soluk">Kitap eklemek için bilgisayarda “Telefon dosyası” düğmesiyle oluşturduğunuz dosyayı seçin.</p>
+</dialog>
 
 <audio id="ses"></audio>
 <script src="config.js"></script>

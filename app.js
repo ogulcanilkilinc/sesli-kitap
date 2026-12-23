@@ -172,7 +172,6 @@ async function dosyadanEkle(dosya) {
     }
     if (icerik["kapak.jpg"]) await dosyaKoy(`${k.id}/kapak.jpg`, new Blob([icerik["kapak.jpg"]], { type: "image/jpeg" }));
     kitaplar.unshift(k); yaz("kitaplar", kitaplar);
-    sekme = "sirada"; yaz("sekme", sekme);
     await ciz(); durum("");
   } catch (e) { durum("Eklenemedi: " + e.message); }
 }
@@ -182,60 +181,104 @@ $("#ekle-dosya").onchange = async e => {
   e.target.value = "";
 };
 
-/* ---------- Kitaplık ekranı ---------- */
+/* ---------- Ekranlar ---------- */
 const kapaklar = {};
+let sayfa = "ana";
+const ton = ad => [...ad].reduce((t, c) => (t * 31 + c.charCodeAt(0)) % 360, 7);
+const kapakIci = k => `<span>${kacis(k.ad)}</span>${kapaklar[k.id] ? `<img src="${kapaklar[k.id]}" alt="">` : ""}`;
+const kapakKoy = (el, k) => { el.style.setProperty("--ton", ton(k.ad)); el.innerHTML = kapakIci(k); };
+const kapakHtml = k => `<div class="kapak" style="--ton:${ton(k.ad)}">${kapakIci(k)}</div>`;
+const dinlenen = k => k.konum ? k.bolumler.slice(0, k.konum.bolum).reduce((t, b) => t + b.sure, 0) + k.konum.t : 0;
+const oran = k => k.liste === "okundu" ? 100 : Math.min(100, Math.round(100 * dinlenen(k) / (k.sure || 1)));
+const cubukHtml = k => oran(k) ? `<div class="ilerleme"><i style="width:${oran(k)}%"></i></div>` : "";
+const kartHtml = k => `<button class="kitap" data-id="${k.id}">${kapakHtml(k)}<b>${kacis(k.ad)}</b>
+  <span class="soluk">${indirildi(k) ? sureYaz(k.sure) : "Telefonda yok"}</span>${cubukHtml(k)}</button>`;
+const bosHtml = yazi => `<div class="bos"><p>${yazi}</p><button class="hap ana" data-ekle>Kitap ekle</button></div>`;
+
+function anaHtml() {
+  if (!kitaplar.length) return bosHtml("Henüz kitabınız yok.<br>Bilgisayarda hazırladığınız dosyayı ekleyin.");
+  const suren = kitaplar.filter(k => k.liste === "dinliyorum");
+  const sirada = kitaplar.filter(k => k.liste === "sirada");
+  const biten = kitaplar.filter(k => k.liste === "okundu");
+  const raf = (ad, liste) => liste.length ? `<h2>${ad}</h2><div class="raf">${liste.map(kartHtml).join("")}</div>` : "";
+  const k = suren[0];
+  return (k ? `<h2>Dinlemeye devam et</h2><div class="devam">
+      <button class="kitap" data-id="${k.id}" aria-label="${kacis(k.ad)}">${kapakHtml(k)}</button>
+      <div><h3>${kacis(k.ad)}</h3><div class="soluk">${kacis(k.bolumler[k.konum?.bolum ?? 0]?.baslik ?? "")}</div>
+        ${cubukHtml(k)}<div class="soluk">${sureYaz(Math.max(0, k.sure - dinlenen(k)))} kaldı</div>
+        ${indirildi(k) ? `<button class="hap ana" data-dinle="${k.id}">Devam et</button>` : ""}</div></div>` : "")
+    + raf("Sıradakiler", sirada) + raf("Diğer dinledikleriniz", suren.slice(1)) + raf("Okuduklarım", biten);
+}
+
 async function ciz() {
   telefonda = new Set(await anahtarlar());
-  document.querySelectorAll("#sekmeler button").forEach(b => {
-    const n = kitaplar.filter(k => k.liste === b.dataset.liste).length;
-    b.textContent = { dinliyorum: "Dinliyorum", sirada: "Sıradakiler", okundu: "Okuduklarım" }[b.dataset.liste] + (n ? ` (${n})` : "");
-    b.setAttribute("aria-pressed", b.dataset.liste === sekme);
-  });
-  const secili = kitaplar.filter(k => k.liste === sekme);
-  for (const k of secili) {
+  for (const k of kitaplar) {
     const veri = !kapaklar[k.id] && telefonda.has(`${k.id}/kapak.jpg`) && await dosyaAl(`${k.id}/kapak.jpg`);
     if (veri) kapaklar[k.id] = URL.createObjectURL(veri);
   }
-  $("#liste").innerHTML = secili.map(k => {
-    const var_ = indirildi(k);
-    const not = var_ ? "Telefonda hazır" : k.bulutta ? "İndirilmeyi bekliyor" : "Bu telefonda yok, bilgisayardan yeniden gönderin";
-    const tasi = (liste, yazi) => k.liste === liste ? "" : `<button data-tasi="${liste}">${yazi}</button>`;
-    return `<article class="kitap" data-id="${k.id}">
-      ${kapaklar[k.id] ? `<img src="${kapaklar[k.id]}" alt="">` : `<div class="kapak-bos"></div>`}
-      <div><h3>${kacis(k.ad)}</h3><div class="soluk">${sureYaz(k.sure)} · ${k.bolumler.length} bölüm<br>${not}</div></div>
-      <div class="dugmeler">
-        ${var_ ? `<button class="ana" data-dinle>${k.konum ? "Devam et" : "Dinle"}</button>` : ""}
-        ${tasi("sirada", "Sıraya al")}${tasi("okundu", "Okudum")}
-        <button data-sil>Sil</button>
-      </div></article>`;
-  }).join("") || `<p class="soluk">Bu listede kitap yok.</p>`;
+  if (!["hepsi", "dinliyorum", "sirada", "okundu"].includes(sekme)) sekme = "hepsi";
+  $("#ana").hidden = sayfa !== "ana"; $("#kitaplik").hidden = sayfa !== "kitaplik";
+  $("#baslik").textContent = sayfa === "ana" ? "Sesli Kitap" : "Kitaplığım";
+  document.querySelectorAll("nav [data-sayfa]").forEach(b => b.setAttribute("aria-current", b.dataset.sayfa === sayfa ? "page" : "false"));
+  document.querySelectorAll("#suzgec button").forEach(b => b.setAttribute("aria-pressed", b.dataset.liste === sekme));
+  $("#ana").innerHTML = anaHtml();
+  const secili = kitaplar.filter(k => sekme === "hepsi" || k.liste === sekme);
+  $("#liste").innerHTML = secili.length ? `<div class="izgara">${secili.map(kartHtml).join("")}</div>` : bosHtml("Bu listede kitap yok.");
 }
-$("#sekmeler").onclick = e => {
-  const b = e.target.closest("button"); if (!b) return;
-  sekme = b.dataset.liste; yaz("sekme", sekme); ciz();
-};
-$("#liste").onclick = async e => {
-  const b = e.target.closest("button"); if (!b) return;
-  const k = kitaplar.find(x => x.id === b.closest(".kitap").dataset.id);
-  if ("dinle" in b.dataset) return ac(k);
-  if (b.dataset.tasi) {
-    degistir(k, b.dataset.tasi === "sirada" ? { liste: "sirada" } : { liste: "okundu", konum: null });
-    ciz(); return bekleyenleriGonder().catch(() => {});
+
+function kitapSayfasi(k) {
+  const satir = (eylem, yazi, sinif = "") => `<button class="satir ${sinif}" data-eylem="${eylem}" data-id="${k.id}">${yazi}</button>`;
+  $("#ks-ad").textContent = k.ad;
+  $("#ks-not").textContent = `${sureYaz(k.sure)} · ${k.bolumler.length} bölüm · ` +
+    (indirildi(k) ? "Telefonda hazır" : k.bulutta ? "İndirilmeyi bekliyor" : "Bu telefonda yok, yeniden ekleyin");
+  $("#ks-eylemler").innerHTML = (indirildi(k) ? satir("dinle", k.konum ? "Devam et" : "Dinle") : "")
+    + (k.liste !== "sirada" ? satir("sirada", "Sıradakilere al") : "")
+    + (k.liste !== "okundu" ? satir("okundu", "Okudum olarak işaretle") : "")
+    + satir("sil", "Kitaplığımdan sil", "tehlike");
+  $("#kitap-sayfa").showModal();
+}
+
+async function sil(k) {
+  if (!confirm(`“${k.ad}” kitaplığınızdan silinsin mi? Telefondaki ses dosyaları da silinir.`)) return;
+  if (!k.yerel) {
+    if (!navigator.onLine) return durum("Silmek için internet gerekiyor.");
+    try {
+      await buluttanSil(k);
+      await bulut(`/rest/v1/kitaplar?id=eq.${k.id}`, { method: "DELETE" });
+    } catch (hata) { return durum("Silinemedi: " + hata.message); }
   }
-  if ("sil" in b.dataset && confirm(`“${k.ad}” kitaplığınızdan silinsin mi? Telefondaki ses dosyaları da silinir.`)) {
-    if (!k.yerel) {
-      if (!navigator.onLine) return durum("Silmek için internet gerekiyor.");
-      try {
-        await buluttanSil(k);
-        await bulut(`/rest/v1/kitaplar?id=eq.${k.id}`, { method: "DELETE" });
-      } catch (hata) { return durum("Silinemedi: " + hata.message); }
-    }
-    if (calan?.id === k.id) durdurKapat();
-    for (const a of await anahtarlar()) if (a.startsWith(k.id + "/")) await dosyaSil(a);
-    kitaplar = kitaplar.filter(x => x !== k); delete bekleyen[k.id];
-    yaz("kitaplar", kitaplar); yaz("bekleyen", bekleyen); ciz();
-  }
+  if (calan?.id === k.id) durdurKapat();
+  for (const a of await anahtarlar()) if (a.startsWith(k.id + "/")) await dosyaSil(a);
+  kitaplar = kitaplar.filter(x => x !== k); delete bekleyen[k.id];
+  yaz("kitaplar", kitaplar); yaz("bekleyen", bekleyen); ciz();
+}
+
+const bul = id => kitaplar.find(k => k.id === id);
+document.querySelector("main").onclick = e => {
+  const b = e.target.closest("button"); if (!b) return;
+  if ("ekle" in b.dataset) return $("#ekle").click();
+  if (b.dataset.dinle) return ac(bul(b.dataset.dinle));
+  if (b.dataset.liste) { sekme = b.dataset.liste; yaz("sekme", sekme); return ciz(); }
+  if (b.classList.contains("kitap")) kitapSayfasi(bul(b.dataset.id));
 };
+$("#ks-eylemler").onclick = async e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const k = bul(b.dataset.id), eylem = b.dataset.eylem;
+  $("#kitap-sayfa").close();
+  if (eylem === "dinle") return ac(k);
+  if (eylem === "sil") return sil(k);
+  degistir(k, eylem === "sirada" ? { liste: "sirada" } : { liste: "okundu", konum: null });
+  ciz(); bekleyenleriGonder().catch(() => {});
+};
+document.querySelectorAll("nav [data-sayfa]").forEach(b => b.onclick = () => { sayfa = b.dataset.sayfa; ciz(); scrollTo(0, 0); });
+$("#menu").onclick = () => $("#ayar-sayfa").showModal();
+$("#bolum-ac").onclick = () => $("#bolum-sayfa").showModal();
+document.querySelectorAll("dialog").forEach(p => p.addEventListener("click", e => { if (e.target === p) p.close(); }));  // dışına dokununca kapat
+
+let kurulum = null;  // Chrome "uygulamayı yükle" önerisini sakla, ayarlardan sunulsun
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); kurulum = e; $("#yukle").hidden = false; });
+addEventListener("appinstalled", () => { $("#yukle").hidden = true; });
+$("#yukle").onclick = () => kurulum?.prompt();
 
 /* ---------- Oynatıcı ---------- */
 const ses = $("#ses");
@@ -258,6 +301,7 @@ function bolumYukle(i, t, baslat) {
   ses.onloadedmetadata = () => { ses.currentTime = t; if (baslat) ses.play(); };
   const b = calan.bolumler[i];
   $("#o-bolum").textContent = $("#mini-bolum").textContent = b.baslik;
+  $("#bolum-no").textContent = `${i + 1}/${calan.bolumler.length}`;
   document.querySelectorAll("#bolumler button").forEach((x, j) => x.classList.toggle("simdi", j === i));
   if ("mediaSession" in navigator)
     navigator.mediaSession.metadata = new MediaMetadata({ title: b.baslik, album: calan.ad, artist: calan.ad,
@@ -279,13 +323,15 @@ async function ac(k) {
     calan = k;
     const bas = k.konum && k.bolumler[k.konum.bolum] ? k.konum : { bolum: 0, t: 0 };
     $("#o-ad").textContent = $("#mini-ad").textContent = k.ad;
-    $("#bolumler").innerHTML = k.bolumler.map((b, i) => `<button data-i="${i}">${kacis(b.baslik)}</button>`).join("");
+    $("#bolumler").innerHTML = k.bolumler.map((b, i) => `<button class="satir" data-i="${i}">${kacis(b.baslik)}</button>`).join("");
+    kapakKoy($("#o-kapak"), k); kapakKoy($("#mini-kapak"), k);
     await adres(bas.bolum);
     bolumYukle(bas.bolum, bas.t, true);
   } else ses.play();
   if (k.liste !== "dinliyorum") degistir(k, { liste: "dinliyorum" });
-  sekme = "dinliyorum"; ciz();
-  $("#oynatici").hidden = false; $("#mini").hidden = false;
+  kitaplar = [k, ...kitaplar.filter(x => x !== k)];  // son dinlenen en başta
+  yaz("kitaplar", kitaplar); ciz();
+  $("#mini").hidden = false; oynaticiAc();
 }
 function durdurKapat() {
   if (calan) { kaydet(); ses.pause(); ses.removeAttribute("src"); }
@@ -293,13 +339,21 @@ function durdurKapat() {
   adresler = {}; calan = null; uykuKapat();
   $("#oynatici").hidden = true; $("#mini").hidden = true;
 }
+// Android geri tuşu oynatıcıyı kapatsın, uygulamadan çıkmasın.
+function oynaticiAc() {
+  if ($("#oynatici").hidden) history.pushState({ oynatici: true }, "");
+  $("#oynatici").hidden = false;
+}
+function oynaticiKapat() { $("#oynatici").hidden = true; ciz(); }
+addEventListener("popstate", oynaticiKapat);
+const caliyor = evet => document.querySelectorAll(".oynat-dugme").forEach(b => b.classList.toggle("caliyor", evet));
 const oynatDurdur = () => ses.paused ? ses.play() : ses.pause();
 const atla = sn => { ses.currentTime = Math.min(Math.max(0, ses.currentTime + sn), ses.duration || 0); };
 const uykuKapat = () => { uykuBitis = 0; $("#uyku").value = ""; $("#uyku-kalan").textContent = ""; };
 
-ses.onplay = () => { $("#oynat").textContent = $("#mini-oynat").textContent = "Duraklat"; };
+ses.onplay = () => caliyor(true);
 ses.onpause = () => {
-  $("#oynat").textContent = $("#mini-oynat").textContent = "Oynat";
+  caliyor(false);
   if (calan && ses.currentTime) { kaydet(); bekleyenleriGonder().catch(() => {}); }
 };
 ses.ontimeupdate = () => {
@@ -318,7 +372,7 @@ ses.onended = () => {
   if (sonraki >= calan.bolumler.length) {  // kitap bitti
     degistir(calan, { liste: "okundu", konum: null });
     calan = null; durdurKapat();
-    sekme = "okundu"; ciz(); bekleyenleriGonder().catch(() => {});
+    ciz(); bekleyenleriGonder().catch(() => {});
     return;
   }
   const dur = $("#uyku").value === "bolum";
@@ -333,7 +387,9 @@ $("#ileri").onclick = () => atla(15);
 $("#onceki").onclick = () => git(sira - 1);
 $("#sonraki").onclick = () => git(sira + 1);
 $("#cubuk").oninput = () => { ses.currentTime = +$("#cubuk").value; };
-$("#bolumler").onclick = e => { const b = e.target.closest("button"); if (b) git(+b.dataset.i); };
+$("#bolumler").onclick = e => {
+  const b = e.target.closest("button"); if (b) { $("#bolum-sayfa").close(); git(+b.dataset.i); }
+};
 $("#hiz").value = String(hiz);
 $("#hiz").onchange = () => { hiz = +$("#hiz").value; ses.playbackRate = ses.defaultPlaybackRate = hiz; yaz("hiz", hiz); };
 $("#uyku").onchange = () => {
@@ -341,8 +397,8 @@ $("#uyku").onchange = () => {
   uykuBitis = d ? Date.now() + d * 60000 : 0;
   $("#uyku-kalan").textContent = uykuBitis ? `(${d}:00)` : "";
 };
-$("#kapat").onclick = () => { $("#oynatici").hidden = true; ciz(); };
-$("#mini div").onclick = () => { $("#oynatici").hidden = false; };
+$("#kapat").onclick = () => history.state?.oynatici ? history.back() : oynaticiKapat();
+$("#mini-metin").onclick = $("#mini-kapak").onclick = oynaticiAc;
 
 if ("mediaSession" in navigator) {
   const m = navigator.mediaSession;
